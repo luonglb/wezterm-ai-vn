@@ -23,6 +23,17 @@ const LOG = path.join(base, 'chan-lenh.log');
 const GOC = String.raw`(?:[a-z]:[\\/]?|~[\\/]?|\$home[\\/]?|\$env:userprofile[\\/]?|/|/[a-z]/?|[a-z]:[\\/]ai[\\/]?(?:[\w.-]+[\\/]?)?|/[a-z]/ai/?(?:[\w.-]+/?)?|c:[\\/]users[\\/][^\\/\s"']+[\\/]?)`;
 const HET = String.raw`(?=["'\s;|&)]|$)`;
 
+// Bỏ phần chữ (heredoc, here-string PowerShell, chuỗi trong nháy) để chỉ soi phần là lệnh.
+// Có bash -c / sh -c / powershell -Command / Invoke-Expression → lệnh nằm TRONG nháy → giữ nguyên, soi cả.
+function boChuoi(s) {
+  s = String(s);
+  if (/\b(?:bash|sh|zsh|pwsh|powershell|cmd)(?:\.exe)?\s+(?:-\w+\s+)*(?:-c|-command|\/c)\b|\b(?:invoke-expression|iex|eval)\b/i.test(s)) return s;
+  return s
+    .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g, '<<HD')
+    .replace(/@'[\s\S]*?\n'@|@"[\s\S]*?\n"@/g, "''")
+    .replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '""');
+}
+
 const CAM = [
   [new RegExp(String.raw`\brm\s+(?:-[a-z]*r[a-z]*f?|-[a-z]*f[a-z]*r|--recursive)\b[^;|&]*?\s["']?${GOC}["']?\*?${HET}`, 'i'), 'xoá cả ổ đĩa / thư mục nhà / cả thư mục dự án'],
   [new RegExp(String.raw`\b(?:remove-item|rm|ri|del|rmdir|rd)\b[^;|&]*?\s-?["']?${GOC}["']?\*?${HET}[^;|&]*-r(?:ecurse)?\b`, 'i'), 'xoá cả ổ đĩa / thư mục nhà / cả thư mục dự án'],
@@ -47,7 +58,9 @@ const CAM = [
 
 const DEM = [
   [/\bgit\s+push\b/i, 'git push (đẩy code lên GitHub)'],
-  [/\bgh\s+(?:pr\s+merge|release\s+create|workflow\s+run)\b/i, 'merge PR / phát hành trên GitHub'],
+  // 10/11: chỉ bắt khi `gh …` là LỆNH thật — bỏ qua chữ nằm trong nháy / heredoc / here-string (lời nhắn giao việc,
+  // nội dung commit). Trước đó ô DuAnO làm deploy bị hỏi nhầm liên tục. Lệnh bọc trong bash -c / powershell -Command vẫn bắt.
+  [{ test: (s) => /\bgh(?:\.exe)?\s+(?:pr\s+merge|release\s+create|workflow\s+run)\b/i.test(boChuoi(s)) }, 'merge PR / phát hành trên GitHub'],
   // 05/10: chỉ bắt khi `vercel` là LỆNH thật (đầu lệnh / sau ; & | ( / sau npx…), bỏ qua chữ "vercel" trong chuỗi có dấu nháy
   // (lời nhắn giao việc, mẫu grep "deploy|vercel") — trước đó chặn nhầm Manager + Security DuAnA đứng chờ 8 tiếng.
   [{ test: (s) => /(?:^|[;&|(\n]\s*|\b(?:npx|bunx|pnpm\s+dlx|yarn\s+dlx)\s+)vercel(?:\.cmd)?(?:\s+[^;|&\n]*?(?:--prod\b|\bdeploy\b|\bpromote\b)|\s*(?:$|[;&|)\n]))/i.test(s.replace(/"[^"]*"|'[^']*'/g, '""'))

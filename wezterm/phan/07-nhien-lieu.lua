@@ -59,7 +59,10 @@ local function tab_info(tab)
   if title ~= '' then
     if title:sub(1, 4) == '📄' then logo = '📄' end
     -- "💬 DuAnA · đội" → bỏ logo đầu (đã vẽ riêng); tài liệu "📄 ten-file.html" → bỏ đuôi
-    title = title:gsub('^%S+%s+', '', 1):gsub('%.html?$', ''):gsub('%.md$', '')
+    -- 10/11: chỉ bỏ từ đầu khi nó là biểu tượng (không có chữ/số). Trước đây "DuAnO · việc giao" mất tên dự án → "· việc giao"
+    local dau = title:match('^(%S+)%s+')
+    if dau and not dau:find('[%w]') then title = title:sub(#dau + 1):gsub('^%s+', '') end
+    title = title:gsub('%.html?$', ''):gsub('%.md$', '')
   end
   return proj, logo, title, x
 end

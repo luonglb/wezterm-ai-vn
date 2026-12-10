@@ -23,7 +23,7 @@ function Ghi($moi, $ds, $dau) {
 }
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-Path "$here\.git")) {
-    if (-not $Kiem) { Write-Host "⚠️  Thư mục $here không phải bản clone git → không cập nhật tự động được. Cài lại theo README (gh repo clone hionvn/wezterm-ai)." -ForegroundColor Yellow }
+    if (-not $Kiem) { Write-Host "⚠️  Thư mục $here không phải bản clone git → không cập nhật tự động được. Cài lại theo README (irm https://raw.githubusercontent.com/luonglb/wezterm-ai-vn/main/cai.ps1 | iex)." -ForegroundColor Yellow }
     exit 1
 }
 

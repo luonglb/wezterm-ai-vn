@@ -1,3 +1,7 @@
 *.bak-*
 .claude/
 thu-cai/ket-qua/
+tien-do-*.md
+.env
+.env.*
+node_modules/

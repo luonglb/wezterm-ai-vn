@@ -3,6 +3,8 @@
 Bản này dành cho người **chưa từng dùng** bộ wezterm-ai. Đọc từ trên xuống, làm theo từng bước; khoảng 30 phút là chạy được đội đầu tiên.
 Danh sách tính năng đầy đủ: [README.md](README.md).
 
+> Ghi công: bộ này dựa trên [hionvn/wezterm-ai](https://github.com/hionvn/wezterm-ai) của **Hion**; bản fork này thêm vài chỉnh sửa (xem mục "Khác bản gốc" trong README).
+
 ---
 
 ## 1. Hiểu trong 1 phút
@@ -26,12 +28,18 @@ Bạn (chủ)
 
 **Cần có:** Windows 10/11, tài khoản Claude (gói Pro/Max), tài khoản ChatGPT (để dùng Codex, không bắt buộc), ổ đĩa còn ~2 GB.
 
-Mở **PowerShell** (bấm phím Windows, gõ `powershell`, Enter) rồi chạy lần lượt:
+Mở **PowerShell** (bấm phím Windows, gõ `powershell`, Enter) rồi dán **1 dòng** này, Enter (không cần Admin):
+
+```powershell
+irm https://raw.githubusercontent.com/luonglb/wezterm-ai-vn/main/cai.ps1 | iex
+```
+
+Lệnh tự cài Git nếu thiếu, hỏi thư mục gốc, tải bộ cài về `<gốc>\wezterm-ai` rồi cài hết (WezTerm, Node, glow, Claude Code, Codex). Muốn cài tay thì chạy lần lượt:
 
 ```powershell
 winget install Git.Git GitHub.cli OpenJS.NodeJS.LTS wez.wezterm charmbracelet.glow
 # đóng PowerShell, mở lại, rồi (thay D:\AI bằng thư mục bạn muốn):
-git clone https://github.com/hionvn/wezterm-ai D:\AI\wezterm-ai
+git clone https://github.com/luonglb/wezterm-ai-vn D:\AI\wezterm-ai
 cd D:\AI\wezterm-ai
 powershell -ExecutionPolicy Bypass -File .\khoi-phuc.ps1 -CaiAI
 ```
@@ -156,7 +164,7 @@ Bản cài chạy được ngay chỉ với **1 tài khoản Claude** (+ Codex n
 | Tính năng | Cần gì | Bật thế nào |
 |---|---|---|
 | Nhiều tài khoản Codex song song | nhiều tài khoản ChatGPT | `~\.codex-tai-khoan.json` (xem README) rồi `codex login` trong từng dự án |
-| 2 tài khoản Claude (hết tài khoản 1 tự sang tài khoản 2) | tài khoản Claude thứ 2 | `$env:CLAUDE_CONFIG_DIR="$HOME\.claude-tk2"; claude` → `/login` |
+| Nhắn Tổng quản qua Telegram | bot Telegram (BotFather) + Bun | trong Claude: `/plugin install telegram@claude-plugins-official` → `/telegram:configure <token>` → mở lại Tổng quản (`Ctrl+Shift+H`) → ghép đôi `/telegram:access` |
 | Worker dùng khoá API Anthropic khi gói hết | khoá API | lưu khoá vào `%LOCALAPPDATA%\wez-ai\anthropic-key.txt` + `"apiNganSach": <USD>` trong `~\.wez-ai.json` |
 | Xoay vòng tài khoản / model rẻ qua 9router | cài 9router (cổng 20128) | `"router": true` ở vai trong file đội; `scripts\giu-9router.ps1` giữ 9router luôn chạy |
 | Worker Grok | Grok Build CLI | `"ai": "grok"` ở vai |

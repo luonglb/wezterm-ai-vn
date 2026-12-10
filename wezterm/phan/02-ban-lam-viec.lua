@@ -154,8 +154,16 @@ local pull_menu = wezterm.action_callback(function(window, pane)
 end)
 
 -- Ctrl+Shift+H: tab mới "Tổng quản" = Claude ở TongQuanAI bên trái + ô tài liệu cần duyệt bên phải
+-- 03/11/2026: đã cấu hình bot Telegram (~\.claude\channels\telegram\.env, do /telegram:configure ghi) → Tổng quản
+-- nhận tin nhắn Telegram (--channels). Chỉ ô Tổng quản bật, vì 1 bot chỉ nối được 1 phiên Claude.
+local function tq_lenh()
+  local f = io.open(HOME .. '\\.claude\\channels\\telegram\\.env', 'rb')
+  if f then f:close(); return 'claudeRC --channels plugin:telegram@claude-plugins-official' end
+  return 'claudeRC'
+end
 local open_desk = wezterm.action_callback(function(window, _)
-  local tab, p = window:mux_window():spawn_tab { cwd = HUB, args = PS('claudeRC') }
+  -- 03/11/2026: thêm Set-Location vì 2 lần tab Tổng quản mở ra ở thư mục ô đang đứng (wezterm-ai) → bot Telegram nối nhầm phiên
+  local tab, p = window:mux_window():spawn_tab { cwd = HUB, args = PS("Set-Location -LiteralPath '" .. HUB .. "'; " .. tq_lenh()) }
   p:split { direction = 'Right', size = 0.38, cwd = HUB, args = VIEWER }
   tab:set_title('Tổng quản')
   p:activate()
@@ -185,19 +193,32 @@ local function projects()
   end
   local rest = {}
   for n in pairs(dirs) do if not seen[n] then table.insert(rest, n) end end
-  table.sort(rest)
+  table.sort(rest, function(a, b) return a:lower() < b:lower() end)
   for _, n in ipairs(rest) do table.insert(t, { name = n, level = -1, icon = '·', role = 'khác' }) end
+  return t
+end
+-- 03/11/2026: dự án gán cho phím Ctrl+Alt+1…9 = danh sách trên, bỏ thư mục Tổng quản (đã có Ctrl+Shift+H).
+-- Tính lúc bấm phím → máy nào, dự án mới tạo nào cũng tự có số, không ghi cứng tên dự án.
+local HUB_TEN = HUB:match('([^\\/]+)$')
+local function du_an_phim()
+  local t = {}
+  for _, p in ipairs(projects()) do
+    if p.name ~= HUB_TEN and #t < 9 then table.insert(t, p.name) end
+  end
   return t
 end
 local project_menu = wezterm.action_callback(function(window, pane)
   local choices = {}
   local list = projects()
+  local so = {}
+  for i, n in ipairs(du_an_phim()) do so[n] = i end
   for k, p in ipairs(list) do
     local last_child = p.level == 1 and (k == #list or list[k + 1].level ~= 1)
     local indent = p.level == 1 and (last_child and '   └─ ' or '   ├─ ') or ''
+    local phim = so[p.name] and ('   [Ctrl+Alt+' .. so[p.name] .. ']') or ''
     for i, a in ipairs(AIS) do
       table.insert(choices, { id = p.name .. '|' .. i,
-        label = indent .. p.icon .. ' ' .. p.name .. '  ·  ' .. p.role .. '   →   ' .. a[1] })
+        label = indent .. p.icon .. ' ' .. p.name .. '  ·  ' .. p.role .. '   →   ' .. a[1] .. phim })
     end
   end
   window:perform_action(act.InputSelector {

@@ -125,7 +125,15 @@ local function restore_args(it)
         .. (chan and (' ' .. q('--disallowedTools=' .. (chan:gsub('%s+', ',')))) or '') .. tiep, true)
     end
     -- ô ngoài đội + Tổng quản TongQuanAI: claudeRC (hàm trong profile, Remote Control theo tên thư mục)
-    return PS('claudeRC --resume ' .. it.session .. tiep)
+    -- 03/11/2026: Tổng quản mở lại cũng nối bot Telegram như Ctrl+Shift+H (tq_lenh ở 02-ban-lam-viec.lua).
+    -- Chỉ ô Tổng quản ĐẦU TIÊN mỗi lần mở lại, vì 1 bot chỉ nối được 1 phiên Claude.
+    local function chuan(s) return (tostring(s or ''):lower():gsub('[\\/]+$', '')) end
+    local lenh = 'claudeRC'
+    if chuan(it.cwd) == chuan(HUB) and not wezterm.GLOBAL.tg_da_mo then
+      lenh = tq_lenh()
+      if lenh ~= 'claudeRC' then wezterm.GLOBAL.tg_da_mo = true end
+    end
+    return PS(lenh .. ' --resume ' .. it.session .. tiep)
   end
   if it.kind == 'codex' then
     local tiep = it.state == 'work' and (' ' .. q(TIEP)) or ''
@@ -259,6 +267,7 @@ local function restore_layout(window, d, xong)
   end
   if #plans == 0 then return 0 end
   g.phien_da_mo = {} -- mỗi lần mở lại: đếm lại phiên nào đã có ô giữ (chống 2 ô cùng một phiên)
+  g.tg_da_mo = nil -- mỗi lần mở lại: ô Tổng quản đầu tiên được nối Telegram
   g.dang_mo_lai = true
   -- tạm dừng thanh tên 🏷 / bảng 📊 / tự ngủ / tự lưu trong lúc xếp; mỗi nhịp gia hạn thêm
   local function giu(sec) g.xep_den = os.time() + sec; g.ten_o_hoan = os.time() + sec + 15 end
@@ -426,4 +435,12 @@ wezterm.on('gui-startup', function()
     .. "$w = \"$env:LOCALAPPDATA\\wez-ai\"; Get-ChildItem \"$w\\giao\",\"$w\\git-nho\" -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -ErrorAction SilentlyContinue; "
     .. "Get-ChildItem $w -Filter 'ntfy-*.txt' -File -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue; "
     .. "Get-ChildItem $w -Filter 'mo-*.go' -File -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue" } -- vé mở ô (04/10) của ô đã đóng trước khi tới lượt
+  -- 21/11/2026 (người dùng yêu cầu): mở WezTerm lên là vào thẳng tab "Tổng quản" (Claude ở TongQuanAI + ô cần duyệt,
+  -- y như Ctrl+Shift+H), không hiện menu `ai` nữa. Menu dự án: Ctrl+Shift+A · mở lại phiên trước: Ctrl+Shift+O.
+  local lenh = tq_lenh()
+  if lenh ~= 'claudeRC' then wezterm.GLOBAL.tg_da_mo = true end -- đã nối Telegram → mở lại bố cục không nối thêm lần 2
+  local tab, p = wezterm.mux.spawn_window { cwd = HUB, args = PS(lenh) }
+  p:split { direction = 'Right', size = 0.38, cwd = HUB, args = VIEWER }
+  tab:set_title('Tổng quản')
+  p:activate()
 end)

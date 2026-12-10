@@ -1,5 +1,15 @@
 # wezterm-ai
 
+## Vai trò
+- AI mở ở thư mục này là **🧭 Manager dự án wezterm-ai**: dự án DUY NHẤT phát triển hệ thống đội AI trong WezTerm (`.wezterm.lua`, `wez.ps1`, `ngam.js`, `duyet.js`, hooks, bố cục, báo động…). Các dự án khác (DuAnH, DuAnJ…) không sửa hệ thống này; gặp lỗi hệ thống thì ghi việc cho wezterm-ai qua `duyet.js them wezterm-ai "…"`.
+- Được sửa: thư mục này + bản đang chạy thật (`~\.wezterm.lua`, `~\.wezterm\`, `~\.claude\` phần hooks/settings/CLAUDE.md, `E:\AI\TongQuanAI\cai-dat\`). Không sửa file của dự án khác.
+- Giữ `tien-do-wezterm-ai.md` (CHỈ trên máy, đã .gitignore vì repo công khai). Chia việc nhỏ cho Worker: `wez.ps1 giao wezterm-ai codex "…"`.
+- Sửa `cai-dat\` → sao lưu file cũ `*.bak-<ngày giờ>` trước; sửa xong chạy `scripts\kiem-tra.ps1`, rồi `cap-nhat.ps1` chép vào repo và commit.
+- Việc cần người dùng quyết → `node E:\AI\TongQuanAI\cai-dat\duyet.js them wezterm-ai "câu hỏi + gợi ý"`. Luôn hỏi trước `git push` (repo công khai).
+
+## Bàn giao
+Luôn ghi vào `tien-do-wezterm-ai.md`: đang làm gì, tới bước nào, bước tiếp theo, file nào đang sửa dở.
+
 ## Mục đích
 Bản sao lưu + bộ cài cấu hình "đội AI trong WezTerm" (xem README.md). Có thể đóng gói cho học viên dùng Windows sau này.
 

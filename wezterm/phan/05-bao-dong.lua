@@ -105,7 +105,7 @@ end
 -- để các hàm vẽ (format-tab-title, format-window-title — chạy rất dày) chỉ tra bảng, không hỏi Windows.
 -- 03/10: tiến trình + thư mục (2 câu hỏi chậm) chỉ hỏi lại mỗi PANE_SLOW giây / ô; tiêu đề (nhanh) vẫn mỗi giây.
 -- Trước đây cứ 2 giây hỏi lại cả 2 cho MỌI ô (kể cả ô tên 🏷) → 20 ô = 40 lần hỏi Windows / 2 giây → giật.
-local PANE_NOW, PANE_LAST, PANE_SLOWC = { t = -1, m = {} }, {}, {}
+local PANE_NOW, PANE_LAST, PANE_SLOWC, PANE_GOOD = { t = -1, m = {} }, {}, {}, {}
 local PANE_SLOW = 30 -- 04/10: 6 → 30 giây. Đo thật: 14 ô = process_alerts 450–650 ms mỗi nhịp 2 giây (GUI khựng đều).
                     -- Loại AI + trạng thái đã đọc từ TIÊU ĐỀ ô (nhanh, mỗi giây); tiến trình + thư mục hiếm khi đổi.
 -- 04/10: mỗi câu hỏi chậm trên Windows chụp lại CẢ cây tiến trình (claude/codex kéo theo nhiều node MCP) → vài chục ms/lần,
@@ -130,6 +130,27 @@ local function pinfo(p)
     local proc = p:get_foreground_process_name() or ''
     local t1 = ms()
     sc = { t = now, proc = proc, cwd = p:get_current_working_dir() }
+    -- 03/12: WezTerm lấy thư mục của tiến trình "đứng trước" = server MCP của plugin (bun telegram chạy trong
+    -- ~\.claude\plugins\cache\...\telegram\0.0.7) → tab hiện "0.0.7" thay tên dự án (rõ nhất sau khi mở lại phiên).
+    -- Thư mục plugin thì dùng thư mục tốt đã nhớ của ô; chưa có thì leo lên tiến trình cha (claude.exe) lấy thư mục của nó.
+    local d = (pane_dir { current_working_dir = sc.cwd } or ''):lower()
+    if d:find('\\.claude\\plugins\\', 1, true) then
+      local tot = PANE_GOOD[id]
+      if not tot then
+        local ok, fi = pcall(function() return p:get_foreground_process_info() end)
+        local pid = ok and fi and fi.ppid
+        for _ = 1, 6 do
+          if not pid or pid == 0 then break end
+          local ok2, pi = pcall(wezterm.procinfo.get_info_for_pid, pid)
+          if not ok2 or not pi then break end
+          if pi.cwd and pi.cwd:lower():sub(1, #AI_ROOT + 1) == AI_ROOT:lower() .. '\\' then tot = pi.cwd; break end -- chỉ nhận thư mục trong E:\AI
+          pid = pi.ppid
+        end
+      end
+      sc.cwd = tot or HUB -- ô xem tài liệu… (không có cha trong E:\AI) → coi như thư mục Tổng quản
+    elseif d ~= '' then
+      PANE_GOOD[id] = sc.cwd
+    end
     PANE_SLOWC[id] = sc
     local t2 = ms() -- đo thật mỗi câu hỏi Windows (04/10): chậm > 80 ms thì ghi log GUI
     if t2 - t0 > 80 then wezterm.log_warn(('pinfo chậm: ô %d · tiến trình %.0fms · thư mục %.0fms'):format(id, t1 - t0, t2 - t1)) end
@@ -200,7 +221,7 @@ local function process_alerts(window, apane)
   local stat = {} -- [tab] = { work = số ô đang làm, need = số ô cần duyệt } → hiện trên tên tab
   -- Duyệt mọi cửa sổ WezTerm (trước đây chỉ cửa sổ hiện tại → mở 2 cửa sổ thì xoá nhầm báo động của cửa sổ kia)
   for _, mw in ipairs(wezterm.mux.all_windows()) do
-    for _, tab in ipairs(mw:tabs()) do
+    for ti, tab in ipairs(mw:tabs()) do
       local tp = ms()
       local tab_panes = tab:panes()
       TT.panes = (TT.panes or 0) + ms() - tp
@@ -208,7 +229,7 @@ local function process_alerts(window, apane)
         TT.lap = ms()
         local id = tostring(p:pane_id())
         alive[id], pane_tab[id] = true, tostring(tab:tab_id())
-        olist[#olist + 1] = { id = p:pane_id(), tab = tab:tab_id(), p = p }
+        olist[#olist + 1] = { id = p:pane_id(), tab = tab:tab_id(), so = ti, p = p }
         if not is_header(p) then -- ô tên 🏷: không có AI, khỏi hỏi Windows
           local ta = ms()
           local okp, x = pcall(pinfo, p)
@@ -243,7 +264,7 @@ local function process_alerts(window, apane)
     local arr = {}
     for i, o in ipairs(olist) do
       local x = PANE_LAST[tostring(o.id)]
-      arr[i] = { pane_id = o.id, tab_id = o.tab, title = x and x.title or (o.p:get_title() or ''),
+      arr[i] = { pane_id = o.id, tab_id = o.tab, tab_so = o.so, title = x and x.title or (o.p:get_title() or ''),
         cwd = x and x.dir and ('file:///' .. x.dir:gsub('\\', '/')) or '' }
     end
     local s = wezterm.json_encode(arr)

@@ -26,6 +26,8 @@ function load() {
   try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; }
 }
 function save(locks) {
+  // 03/11/2026: dọn khoá quá hạn mỗi lần lưu (trước đây chỉ xoá khi đụng đúng file đó → khoa.json phình 948 mục / 296 KB)
+  for (const k of Object.keys(locks)) if (now() - (locks[k].t || 0) > HAN) delete locks[k];
   fs.mkdirSync(base, { recursive: true });
   const tmp = FILE + '.' + process.pid;
   fs.writeFileSync(tmp, JSON.stringify(locks, null, 1));
@@ -54,6 +56,15 @@ const myGui = process.env.WEZTERM_UNIX_SOCKET ? path.basename(process.env.WEZTER
 
 // Các ô WezTerm còn mở (chỉ hỏi khi thật sự có tranh chấp, vì gọi wezterm cli mất ~0.2 giây)
 let alivePanes;
+// 17/11/2026: in kèm số tab người dùng thấy (mã ô là số nội bộ, không hiện trên màn hình)
+function tenO(id) {
+  try {
+    const ol = path.join(process.env.LOCALAPPDATA || '', 'wez-ai', 'o-list.json');
+    const p = JSON.parse(fs.readFileSync(ol, 'utf8')).find((x) => String(x.pane_id) === String(id));
+    if (p && p.tab_so) return `tab ${p.tab_so} (ô ${id})`;
+  } catch {}
+  return 'ô ' + id;
+}
 function paneAlive(id) {
   if (!/^\d+$/.test(String(id))) return true;
   if (!GUI) return false; // WezTerm không chạy → không ô nào còn mở
@@ -94,7 +105,7 @@ function heldByOther(locks, k) {
 }
 function describe(l) {
   const phut = Math.max(1, Math.round((now() - l.t) / 60));
-  return `${l.ai || 'AI'} ở ô ${l.pane} (${l.du_an || '?'})${l.ghi ? ' — ' + l.ghi : ''}, đụng tới ${phut} phút trước`;
+  return `${l.ai || 'AI'} ở ${tenO(l.pane)} (${l.du_an || '?'})${l.ghi ? ' — ' + l.ghi : ''}, đụng tới ${phut} phút trước`;
 }
 function take(locks, file, ai, ghi) {
   locks[key(file)] = { file: path.resolve(file), pane: me, gui: myGui, ai, du_an: path.basename(process.cwd()), ghi: ghi || '', t: now() };

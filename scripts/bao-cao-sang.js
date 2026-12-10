@@ -20,7 +20,7 @@ const readJson = (f) => { try { return JSON.parse(read(f)); } catch (_) { return
 const git = (dir, ...a) => { try { return execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (_) { return null; } };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const plain = (s) => s.replace(/\*\*|`/g, '').replace(/^\s*[-*]\s+/, '').trim();          // bỏ ký hiệu markdown
-const cut = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+const cut = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0, n - 1).join('').trimEnd() + '…' : s; };   // cắt theo ký tự, không vỡ emoji
 function section(text, name) {                                                                   // mục "## <tên>" của file markdown
   const m = text.match(new RegExp(`^## ${name}[^\\n]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm'));
   return m ? m[1].trim() : '';
@@ -37,13 +37,6 @@ const thu = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 
 const days7 = [...Array(7)].map((_, i) => new Date(d - (6 - i) * 864e5));
 
 // ---------- Dữ liệu ----------
-// DuAnD: Ngày X/100 + tiền cộng dồn (chỉ tiền đã về, ghi ở so-tien.md)
-const START = new Date(2026, 9, 2);
-const dayN = Math.min(100, Math.max(1, Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - START) / 864e5) + 1));
-const tienTxt = (read(path.join(ROOT, 'DuAnD', 'so-tien.md')).match(/Cộng dồn:\s*([\d.]+)\s*đ/) || [])[1] || '0';
-const tien = Number(tienTxt.replace(/\./g, '')) || 0;
-const mucTieu = dayN * 10_000_000;
-const trieu = (v) => (!v ? '0 đ' : v >= 1e9 ? (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tỷ' : Math.round(v / 1e6).toLocaleString('vi-VN') + ' triệu');
 
 // Việc chờ duyệt
 const cho = bullets(section(read(path.join(HUB, 'can-duyet.md')), 'Đang chờ')).map((l) => {
@@ -133,8 +126,6 @@ function node(p) {
 const root = projects.filter((p) => p.cap === 0 && p.ten === 'TongQuanAI');
 const pms = projects.filter((p) => p.cap === 1);
 const tools = projects.filter((p) => !(p.cap === 0 && p.ten === 'TongQuanAI') && p.cap !== 1);
-const pctTien = Math.min(100, (tien / 1e9) * 100), pctNgay = (dayN / 100) * 100;
-const cham = tien < mucTieu;
 
 const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Báo cáo sáng ${todayVN}</title>
@@ -145,12 +136,9 @@ const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta n
 .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
 h1{margin:0;font-size:1.5rem}h2{margin:0 0 10px;font-size:1.02rem}.muted{color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
-.hero{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
-.day{font:700 2.4rem/1 "Segoe UI",sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}.day small{font-size:1rem;color:var(--muted)}
 .prog{display:grid;gap:8px}.row{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;font-size:.9rem;font-variant-numeric:tabular-nums}
 .track{height:10px;background:var(--bar0);border-radius:5px;overflow:hidden;display:block}.fill{display:block;height:100%;border-radius:5px;background:var(--accent)}
 .fill.good{background:var(--good)}.fill.warn{background:var(--warn)}.fill.crit{background:var(--crit)}
-.verdict{font-size:.88rem}.verdict.bad{color:var(--crit)}.verdict.ok{color:var(--good)}
 .todo{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:n}
 .todo li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;font-size:.92rem}
 .todo li::before{counter-increment:n;content:counter(n);width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;display:grid;place-items:center;font-size:.8rem}
@@ -175,20 +163,12 @@ h1{margin:0;font-size:1.5rem}h2{margin:0 0 10px;font-size:1.02rem}.muted{color:v
 .meter{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:.88rem;font-variant-numeric:tabular-nums}
 .meter .mn{grid-column:1/-1;font-size:.76rem;color:var(--muted);margin-top:-4px}
 .fuel{display:grid;gap:12px}.fuelgrp{display:grid;gap:6px}.fuelgrp b{font-size:.88rem}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media (max-width:760px){.grid2{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.row{grid-template-columns:90px 1fr auto}.meter{grid-template-columns:110px 1fr 64px}}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media (max-width:760px){.grid2{grid-template-columns:1fr}.row{grid-template-columns:90px 1fr auto}.meter{grid-template-columns:110px 1fr 64px}}
 ul.qd{margin:0;padding-left:18px;font-size:.86rem;display:grid;gap:4px}
 footer{font-size:.78rem;color:var(--muted)}
 </style></head><body><div class="wrap">
 <header><h1>☀️ Báo cáo sáng · ${thu} ${todayVN}</h1></header>
 
-<section class="card hero" aria-label="Tiến độ DuAnD">
-  <div class="day">Ngày ${dayN}<small>/100</small></div>
-  <div class="prog">
-    <div class="row"><span>💰 Tiền đã về</span><span class="track"><span class="fill" style="width:${pctTien}%"></span></span><b>${trieu(tien)}</b></div>
-    <div class="row"><span>📅 Thời gian</span><span class="track"><span class="fill" style="width:${pctNgay}%;opacity:.45"></span></span><span>${dayN}%</span></div>
-    <div class="verdict ${cham ? 'bad' : 'ok'}">${cham ? `⚠️ Chậm ${trieu(mucTieu - tien)} so với mục tiêu tới hôm nay (${trieu(mucTieu)}).` : '✅ Đúng hoặc vượt mục tiêu tới hôm nay.'} Nguồn tiền: DuAnA.</div>
-  </div>
-</section>
 
 ${demQua.length ? `<section class="card"><h2>🌙 Đêm qua đội agent làm</h2><ul class="qd">${demQua.map((q) => `<li>${esc(cut(q, 200))}</li>`).join('')}</ul><p class="muted" style="font-size:.8rem;margin:10px 0 0">Chi tiết: TongQuanAI\\ca-dem\\bao-cao-${today}.md · eval: TongQuanAI\\learn\\</p></section>` : ''}
 
@@ -217,7 +197,6 @@ ${quyetDinh.length ? `<section class="card"><h2>📝 Quyết định hôm qua / 
 // ---------- Bản .md ngắn (cho AI và điện thoại) ----------
 const md = [
   `# ☀️ Báo cáo sáng · ${thu} ${todayVN}`, '',
-  `**Ngày ${dayN}/100** · tiền đã về ${trieu(tien)} / mục tiêu tới hôm nay ${trieu(mucTieu)}${cham ? ' ⚠️ chậm' : ' ✅'}`, '',
   ...(demQua.length ? ['## 🌙 Đêm qua', ...demQua.map((q) => `- ${cut(q, 200)}`), ''] : []),
   `## 🔔 Chờ duyệt (${cho.length})`, ...(cho.length ? cho.map((c, i) => `${i + 1}. ${c.tag ? `[${c.tag}] ` : ''}${cut(c.text, 150)}`) : ['✅ Không có.']), '',
   '## 🗺️ Dự án', ...projects.map((p) => `- ${p.bieuTuong || '·'} **${p.ten}** · ${p.commits.reduce((a, b) => a + b, 0)} commit/7 ngày${p.ket.length ? ` · 🧱 ${p.ket.length} kẹt` : ''}${p.dirty ? ` · ✎ ${p.dirty} file chưa lưu` : ''}${p.lam[0] ? `\n  ⏳ ${cut(p.lam[0], 110)}` : ''}`), '',

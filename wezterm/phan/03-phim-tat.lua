@@ -1,7 +1,21 @@
 -- mở đội 1 dự án bằng wez.ps1 doi (chạy ẩn qua an.vbs, không nháy cửa sổ đen)
-local function mo_doi(proj)
-  return wezterm.action_callback(function()
-    wezterm.background_child_process { 'wscript.exe', HUB .. '\\cai-dat\\an.vbs', HUB .. '\\cai-dat\\wez.ps1', 'doi', proj }
+-- 03/11/2026: dự án chưa có file đội (TongQuanAI\doi\<dự án>.json) → mở tab mới chạy Claude trong thư mục dự án
+-- Ctrl+Alt+<số>: dự án thứ <số> trong du_an_phim() (02-ban-lam-viec.lua), tự theo thư mục dự án trên máy
+local function mo_doi(so)
+  return wezterm.action_callback(function(window)
+    local proj = du_an_phim()[so]
+    if not proj then
+      window:toast_notification('WezTerm', 'Chưa có dự án số ' .. so .. ' (tạo thêm thư mục trong ' .. AI_ROOT .. ')', nil, 3000)
+      return
+    end
+    local f = io.open(HUB .. '\\doi\\' .. proj .. '.json', 'rb')
+    if f then
+      f:close()
+      wezterm.background_child_process { 'wscript.exe', HUB .. '\\cai-dat\\an.vbs', HUB .. '\\cai-dat\\wez.ps1', 'doi', proj }
+    else
+      local t = window:mux_window():spawn_tab { cwd = AI_ROOT .. '\\' .. proj, args = PS('claudeRC') }
+      t:set_title(proj)
+    end
   end)
 end
 config.keys = {
@@ -40,13 +54,8 @@ config.keys = {
   { key = 'U', mods = 'CTRL|SHIFT', action = act.EmitEvent 'tong-quan' },   -- 📊 bảng tổng quan đội (03/10)
   { key = 'F4', mods = 'CTRL|SHIFT', action = act.EmitEvent 'tat-du-an' },  -- đóng hẳn 1 dự án (mọi ô của nó), có hỏi lại (03/10)
   { key = 'w', mods = 'CTRL|ALT', action = act.EmitEvent 'tat-du-an' },     -- như trên; laptop hay cần Fn cho F4 nên thêm phím này
-  -- Ctrl+Alt+1…5: mở đội dự án = wez.ps1 doi <dự án> (cửa sổ riêng, chung tiến trình; đội đang mở thì giữ nguyên) (06/10)
+  -- Ctrl+Alt+1…9 (gán ở cuối file): mở đội dự án = wez.ps1 doi <dự án> (cửa sổ riêng, chung tiến trình; đội đang mở thì giữ nguyên) (06/10)
   -- KHÔNG dùng --always-new-process: wez.ps1 chọn socket mới nhất + số ô trùng giữa các tiến trình → điều khiển nhầm đội
-  { key = '1', mods = 'CTRL|ALT', action = mo_doi 'DuAnA' },
-  { key = '2', mods = 'CTRL|ALT', action = mo_doi 'DuAnB' },
-  { key = '3', mods = 'CTRL|ALT', action = mo_doi 'DuAnC' },
-  { key = '4', mods = 'CTRL|ALT', action = mo_doi 'DuAnD' },
-  { key = '5', mods = 'CTRL|ALT', action = mo_doi 'DuAnE' },
   -- Ctrl+Shift+P: MENU GỌN của đội AI (03/10, người dùng thấy bảng lệnh gốc quá nhiều dòng thừa) · bảng gốc → Ctrl+Shift+Alt+P
   { key = 'P', mods = 'CTRL|SHIFT', action = act.EmitEvent 'menu-doi' },
   { key = 'p', mods = 'CTRL|SHIFT', action = act.EmitEvent 'menu-doi' },
@@ -73,6 +82,10 @@ config.keys = {
   { key = 'c', mods = 'CTRL', action = copy_or_interrupt },
   { key = 'v', mods = 'CTRL', action = act.PasteFrom 'Clipboard' },
 }
+-- Ctrl+Alt+1…9: dự án thứ 1…9 (tự theo thư mục trên máy, xem số trong menu Ctrl+Shift+A) (03/11/2026)
+for i = 1, 9 do
+  table.insert(config.keys, { key = tostring(i), mods = 'CTRL|ALT', action = mo_doi(i) })
+end
 
 -- Chuột phải = dán (giống Windows Terminal)
 config.mouse_bindings = {

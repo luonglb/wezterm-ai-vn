@@ -30,11 +30,18 @@ function doi(text, map, nguoc) {
 }
 function file(dir) {
   const ra = [];
+  const hop = (p) => DUOI.test(p) && !['lam-sach.js', 'cap-nhat.ps1'].includes(path.basename(p));
+  // 10/12/2026: chỉ file git theo dõi / sẽ theo dõi — KHÔNG đụng file .gitignore (tien-do-*.md, docs riêng chỉ trên máy).
+  // Trước đó lam-sach đổi luôn sổ tiến độ trên máy thành tên mẫu.
+  try {
+    const out = require('child_process').execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\0').filter(Boolean).map((f) => path.join(dir, f)).filter((p) => hop(p) && fs.existsSync(p));
+  } catch {}
   (function di(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       if (e.name === '.git' || e.name === 'node_modules') continue;
       const p = path.join(d, e.name);
-      if (e.isDirectory()) di(p); else if (DUOI.test(e.name) && !['lam-sach.js', 'cap-nhat.ps1'].includes(e.name)) ra.push(p);
+      if (e.isDirectory()) di(p); else if (hop(p)) ra.push(p);
     }
   })(dir);
   return ra;

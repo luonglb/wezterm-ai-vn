@@ -6,6 +6,23 @@ Khác bản gốc chỉ chạy trên Mac, bản này chạy trên **Windows + Po
 
 > 🆕 **Người mới bắt đầu: đọc [HUONG-DAN-NGUOI-MOI.md](HUONG-DAN-NGUOI-MOI.md)** — cài đặt, ngày đầu tiên, dùng hằng ngày, worker chạy ngầm, sự cố.
 
+## Ghi công
+Bản này là **fork** của [hionvn/wezterm-ai](https://github.com/hionvn/wezterm-ai) do **Hion** làm — toàn bộ nền tảng (bố cục, báo động, Tổng quản, worker ngầm, bàn duyệt…) là công của Hion.
+Bản fork chỉ thêm các chỉnh sửa nhỏ khi dùng hằng ngày (danh sách dưới). Muốn bản gốc: dùng repo của Hion.
+
+## Khác bản gốc
+- **Số tab người dùng thấy**: `wez.ps1 list` cột TAB, thanh tên ô, khoá file, giao việc đều ghi "tab N" thay mã ô nội bộ; thêm `wez.ps1 tab <mã ô>`.
+- **Mở WezTerm là vào thẳng tab Tổng quản** (không hiện menu `ai`); menu dự án vẫn ở `Ctrl+Shift+A`.
+- **Tổng quản nối bot Telegram** (tuỳ chọn, chỉ khi đã cấu hình plugin telegram của Claude Code): `Ctrl+Shift+H`, mở lại bố cục, `claudeRC` ở thư mục Tổng quản đều tự thêm `--channels`; một bot chỉ nối một phiên.
+- **`Ctrl+Alt+1–9` tự gán theo thư mục dự án có trên máy** (không ghi cứng tên dự án); menu `Ctrl+Shift+A` hiện số.
+- Thanh tab kiểu fancy có nút ✕ đóng tab và nút +.
+- Sửa tên tab: dự án có dấu chấm (vd `ten.com`) không mất tên; tab không còn hiện "0.0.7" (thư mục của server MCP plugin).
+- `chan-lenh.js`: `gh pr merge / release create / workflow run` chỉ hỏi khi là lệnh thật, không hỏi nhầm chữ trong lời giao việc / nội dung commit.
+- `khoa.js` tự dọn khoá quá hạn; ô hạn mức Grok ẩn khi không cài Grok; bỏ hồ sơ Claude thứ 2 (`~\.claude-tk2`), chỉ dùng `~\.claude`.
+- `wez.ps1 giao … -Tk <số>`: chọn tài khoản Codex cho riêng lần giao đó.
+- Báo cáo sáng gọn hơn; cắt chuỗi không vỡ emoji.
+- Sửa bộ cài: thư mục mẫu Tổng quản đúng tên `mau\TongQuanAI` (bản gốc để `mau\Hion` nên khoi-phuc.ps1 không tạo file Tổng quản); `lam-sach.js` không đụng file bị .gitignore.
+
 ## Có gì
 | Tính năng | Phím / lệnh |
 |---|---|
@@ -45,6 +62,7 @@ powershell/...profile.ps1         → $PROFILE (lệnh ai, tqai, newproj...)
 quy-tac/chung.md                  → đoạn đánh dấu "wezterm-ai" trong ~\.claude\CLAUDE.md, ~\.codex\AGENTS.md (bản chung, sửa trực tiếp)
 mau/TongQuanAI/*                        → Tổng quản: AGENTS.md, doi-agent.md, can-duyet.md, quyet-dinh.md, kho-kien-thuc.md (chỉ tạo khi chưa có)
 mau/du-an/*                       → mẫu Manager cho newproj / "khởi động đội" (chép vào TongQuanAI\cai-dat\mau)
+cai.ps1                           cài 1 dòng: irm …/cai.ps1 | iex (cài Git, tải repo, chạy khoi-phuc.ps1 -CaiAI)
 khoi-phuc.ps1                     cài lên máy mới (hỏi thư mục gốc; -AIRoot D:\AI để khỏi hỏi)
 lam-sach.js                       người phát hành: thay giá trị riêng bằng giá trị mẫu trước khi commit (danh sách ở ~\.wez-ai-rieng.json, ngoài repo)
 cap-nhat.ps1                      chép cấu hình đang dùng vào repo để sao lưu + quét khoá bí mật
@@ -55,9 +73,16 @@ Máy lưu thư mục dự án + đường dẫn WezTerm ở `~\.wez-ai.json` (kh
 Trạng thái chạy nằm ở `%LOCALAPPDATA%\wez-ai\` (alerts, state, khoa.json, bo-cuc-*.json).
 
 ## Cài lên máy mới
+**Cài 1 dòng** — mở PowerShell (không cần Admin), dán rồi Enter:
+```powershell
+irm https://raw.githubusercontent.com/luonglb/wezterm-ai-vn/main/cai.ps1 | iex
+```
+Lệnh tự cài Git nếu thiếu, hỏi thư mục gốc (vd `D:\AI`), tải bộ cài về `<gốc>\wezterm-ai` rồi chạy `khoi-phuc.ps1 -CaiAI`.
+
+Hoặc cài tay:
 ```powershell
 # thay D:\AI bằng thư mục bạn muốn — bộ cài sẽ hỏi thư mục gốc
-git clone https://github.com/hionvn/wezterm-ai D:\AI\wezterm-ai
+git clone https://github.com/luonglb/wezterm-ai-vn D:\AI\wezterm-ai
 cd D:\AI\wezterm-ai
 powershell -ExecutionPolicy Bypass -File .\khoi-phuc.ps1 -CaiAI
 ```
@@ -87,7 +112,7 @@ rồi quét khoá bí mật, commit, push.
 ## Lưu ý
 - Không có API key / mật khẩu trong repo. Đừng thêm vào.
 - **Thư mục gốc do bạn chọn** lúc cài (hoặc `-AIRoot D:\AI`), lưu ở `~\.wez-ai.json`; script ở `<gốc>\TongQuanAI\cai-dat`. Trong tài liệu, `E:\AI` chỉ là ví dụ.
-- Tính năng cần dịch vụ riêng (9router, Grok, 2 tài khoản Claude, khoá API, ca đêm, ntfy, Linear) mặc định tắt — xem mục 8 của [HUONG-DAN-NGUOI-MOI.md](HUONG-DAN-NGUOI-MOI.md).
+- Tính năng cần dịch vụ riêng (9router, Grok, Telegram, khoá API, ca đêm, ntfy, Linear) mặc định tắt — xem mục 8 của [HUONG-DAN-NGUOI-MOI.md](HUONG-DAN-NGUOI-MOI.md).
 - Cài xong / lỗi lạ: chạy `E:\AI\TongQuanAI\cai-dat\kiem-tra.ps1` để xem thiếu gì.
 - Mở lại bố cục dựng theo cột rồi theo hàng: kiểu chia lồng nhau phức tạp chỉ gần đúng.
 - Cần WezTerm bản 20240203 trở lên, Node.js, glow (để hiện Markdown có màu).

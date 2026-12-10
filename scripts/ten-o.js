@@ -23,6 +23,17 @@ function roleOf(pane) {
   roleMemo = { t: Date.now(), pane, r };
   return r;
 }
+// 18/11/2026: người dùng không thấy mã ô → thanh tên ghi số tab (đọc wez-ai\o-list.json do Lua ghi, có tab_so)
+let tabMemo = { t: 0, m: {} };
+function tabCua(id) {
+  if (Date.now() - tabMemo.t > 5000) {
+    const m = {};
+    try { for (const p of JSON.parse(fs.readFileSync(path.join(WEZAI, 'o-list.json'), 'utf8'))) m[String(p.pane_id)] = p.tab_so; } catch {}
+    tabMemo = { t: Date.now(), m };
+  }
+  const so = tabMemo.m[String(id)];
+  return so ? `tab ${so}` : 'tab ?';
+}
 function roleOfRaw(pane) {
   if (!pane) return null;
   let files = [];
@@ -35,10 +46,10 @@ function roleOfRaw(pane) {
     // → WezTerm dựng lại → chết… (thủ phạm "dựng quá 8 ô / phút" + giật). Chấp nhận cả mảng, 1 đối tượng, hoặc {} rỗng.
     const ws = Array.isArray(d.worker) ? d.worker : (d.worker && d.worker.vai ? [d.worker] : []);
     if (m && String(m.o) === String(pane)) {
-      return { vai: '🧭 Manager', mau: m.mau, them: `→ ${ws.length} worker: ô ${ws.map(w => w.o).join(',')}` };
+      return { vai: '🧭 Manager', mau: m.mau, them: `→ ${ws.length} worker: ${[...new Set(ws.map(w => tabCua(w.o)))].join(', ')}` };
     }
     const w = ws.find(x => String(x.o) === String(pane));
-    if (w) return { vai: `${w.icon} ${w.ten || w.vai}`, mau: w.mau, them: m ? `← 🧭 Manager ô ${m.o}` : '← chưa có Manager' };
+    if (w) return { vai: `${w.icon} ${w.ten || w.vai}`, mau: w.mau, them: m ? `← 🧭 Manager ${tabCua(m.o)}` : '← chưa có Manager' };
   }
   return null;
 }

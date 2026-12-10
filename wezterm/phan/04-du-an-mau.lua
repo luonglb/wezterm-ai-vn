@@ -1,11 +1,12 @@
 -- ===== Thanh trạng thái (thêm 01/10/2026; bản cũ: .wezterm.lua.bak-before-statusbar) =====
 -- Tên tab: số · biểu tượng AI · dự án (màu theo dự án, giống thanh trạng thái Claude)
 -- Góc phải: AI · dự án › thư mục con · 🌿 nhánh git · số ô · giờ, ngày
-config.use_fancy_tab_bar = false
+config.use_fancy_tab_bar = true -- 03/11 người dùng yêu cầu: kiểu fancy mới có nút ✕ đóng tab (bản WezTerm 20240203; kiểu retro không có)
+config.window_frame = { font = wezterm.font_with_fallback { 'Cascadia Mono', 'Consolas' }, font_size = 10, active_titlebar_bg = '#15181c', inactive_titlebar_bg = '#15181c' }
 config.tab_max_width = 28
-config.show_new_tab_button_in_tab_bar = false -- bỏ nút "+" cho thanh tab gọn (mở tab: Ctrl+Shift+T)
+config.show_new_tab_button_in_tab_bar = true -- 03/11 người dùng yêu cầu hiện lại nút "+" (mở tab: bấm + hoặc Ctrl+Shift+T)
 config.colors = config.colors or {}
-config.colors.tab_bar = { background = '#15181c' } -- nền thanh tab tối hẳn để các khối màu dự án nổi lên
+config.colors.tab_bar = { background = '#15181c', new_tab = { bg_color = '#15181c', fg_color = '#c0c5ce' }, new_tab_hover = { bg_color = '#3a3f47', fg_color = '#ffffff' } } -- nút + sáng màu để thấy rõ; nền thanh tab tối hẳn để các khối màu dự án nổi lên
 config.status_update_interval = 2000
 -- 04/10/2026 (chuột đơ khi ~35 ô AI chạy): luồng giao diện WezTerm đo 71% một nhân → bớt việc vẽ:
 -- KHÔNG hạ max_fps: lỗi WezTerm Windows (wm_paint không ValidateRect) làm luồng giao diện quay vòng trong lúc chờ khung kế — fps càng thấp quay càng lâu
